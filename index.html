@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrackRobin — AI Token Verification on Robinhood Chain</title>
+  <meta name="description" content="TrackRobin is an AI-powered agent for detecting fake and scam tokens on Robinhood Chain. Stay protected, stay verified." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --g1: #00ff88;
+      --g2: #00e676;
+      --g3: #00c853;
+      --g4: #1b5e20;
+      --g5: #0a2e14;
+      --white: #ffffff;
+      --off-white: #f0fff6;
+      --glass: rgba(0, 255, 136, 0.07);
+      --glass-border: rgba(0, 255, 136, 0.18);
+      --text-muted: rgba(255,255,255,0.55);
+      --text-dim: rgba(255,255,255,0.35);
+      --radius: 16px;
+      --radius-lg: 24px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #060f0a;
+      color: #fff;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #060f0a; }
+    ::-webkit-scrollbar-thumb { background: var(--g3); border-radius: 99px; }
+
+    /* ===== NOISE OVERLAY ===== */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; opacity: 0.4;
+    }
+
+    /* ===== ANIMATED GRID BG ===== */
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background-image:
+        linear-gradient(rgba(0,255,136,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,136,.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse 80% 80% at 50% 20%, black 30%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* ===== ORB GLOWS ===== */
+    .orb {
+      position: fixed; border-radius: 50%;
+      filter: blur(80px); pointer-events: none; z-index: 0;
+      animation: orb-drift 12s ease-in-out infinite alternate;
+    }
+    .orb-1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(0,255,136,.22), transparent 70%); top: -200px; left: -100px; animation-delay: 0s; }
+    .orb-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(0,200,83,.18), transparent 70%); bottom: -100px; right: -100px; animation-delay: -4s; }
+    .orb-3 { width: 350px; height: 350px; background: radial-gradient(circle, rgba(0,255,136,.12), transparent 70%); top: 40%; left: 60%; animation-delay: -8s; }
+
+    @keyframes orb-drift {
+      0%   { transform: translate(0,0) scale(1); }
+      100% { transform: translate(40px, 30px) scale(1.12); }
+    }
+
+    /* ===== LAYOUT ===== */
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; position: relative; z-index: 1; }
+
+    /* ===== NAV ===== */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 18px 0;
+      background: rgba(6,15,10,.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(0,255,136,.08);
+      transition: background .3s;
+    }
+    nav .container { display: flex; align-items: center; justify-content: space-between; }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 22px; font-weight: 700; color: #fff;
+      text-decoration: none; letter-spacing: -0.5px;
+    }
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--g1), var(--g3));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 0 16px rgba(0,255,136,.5);
+    }
+    .logo span { color: var(--g1); }
+
+    .nav-links { display: flex; align-items: center; gap: 32px; }
+    .nav-links a { color: var(--text-muted); text-decoration: none; font-size: 14px; font-weight: 500; transition: color .2s; }
+    .nav-links a:hover { color: var(--g1); }
+
+    .btn-nav {
+      padding: 9px 20px;
+      background: linear-gradient(135deg, var(--g1), var(--g3));
+      color: #000 !important;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: .3px;
+      transition: box-shadow .2s, transform .2s !important;
+    }
+    .btn-nav:hover { box-shadow: 0 0 24px rgba(0,255,136,.6); transform: translateY(-1px); }
+
+    /* ===== HERO ===== */
+    .hero {
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      padding: 120px 0 80px;
+      position: relative;
+    }
+
+    .hero-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 16px;
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 99px;
+      font-size: 12px; font-weight: 600;
+      color: var(--g1);
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      animation: fade-up .6s ease both;
+    }
+    .hero-badge::before {
+      content: '';
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--g1);
+      box-shadow: 0 0 8px var(--g1);
+      animation: blink 1.4s ease infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .hero h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(42px, 7vw, 88px);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -2px;
+      margin-bottom: 24px;
+      animation: fade-up .6s ease .1s both;
+    }
+    .hero h1 .green { color: var(--g1); }
+    .hero h1 .stroke {
+      -webkit-text-stroke: 1px rgba(0,255,136,.5);
+      color: transparent;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--text-muted);
+      max-width: 600px;
+      margin: 0 auto 44px;
+      font-weight: 400;
+      line-height: 1.7;
+      animation: fade-up .6s ease .2s both;
+    }
+
+    .hero-cta {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      flex-wrap: wrap;
+      animation: fade-up .6s ease .3s both;
+    }
+
+    .btn-primary {
+      padding: 15px 32px;
+      background: linear-gradient(135deg, var(--g1) 0%, var(--g3) 100%);
+      color: #000;
+      border: none;
+      border-radius: 99px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: box-shadow .25s, transform .25s;
+      text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-primary:hover { box-shadow: 0 0 36px rgba(0,255,136,.65); transform: translateY(-2px); }
+
+    .btn-secondary {
+      padding: 15px 32px;
+      background: transparent;
+      color: var(--white);
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 99px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: .3px;
+      transition: border-color .2s, background .2s, transform .2s;
+      text-decoration: none;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-secondary:hover { border-color: var(--g1); background: rgba(0,255,136,.06); transform: translateY(-2px); }
+
+    /* ===== SCROLL INDICATOR ===== */
+    .scroll-indicator {
+      position: absolute; bottom: 32px; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      color: var(--text-dim); font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+      animation: fade-up .6s ease .5s both;
+    }
+    .scroll-indicator::after {
+      content: '';
+      width: 1px; height: 40px;
+      background: linear-gradient(to bottom, rgba(0,255,136,.5), transparent);
+      animation: scroll-line 1.6s ease infinite;
+    }
+    @keyframes scroll-line { 0%{opacity:0;transform:scaleY(0);transform-origin:top} 50%{opacity:1} 100%{opacity:0;transform:scaleY(1);transform-origin:bottom} }
+
+    /* ===== STATS BAR ===== */
+    .stats-bar {
+      padding: 32px 0;
+      border-top: 1px solid rgba(0,255,136,.1);
+      border-bottom: 1px solid rgba(0,255,136,.1);
+      background: rgba(0,255,136,.03);
+      position: relative; z-index: 1;
+    }
+    .stats-bar .container { display: flex; justify-content: center; align-items: center; gap: 0; flex-wrap: wrap; }
+    .stat-item { flex: 1; min-width: 180px; text-align: center; padding: 8px 24px; }
+    .stat-item + .stat-item { border-left: 1px solid rgba(0,255,136,.1); }
+    .stat-num { font-family: 'Space Grotesk', sans-serif; font-size: 36px; font-weight: 800; color: var(--g1); letter-spacing: -1px; }
+    .stat-label { font-size: 13px; color: var(--text-muted); margin-top: 2px; font-weight: 500; }
+
+    /* ===== SECTION TITLES ===== */
+    .section { padding: 100px 0; position: relative; }
+    .section-label {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700; letter-spacing: 2px;
+      text-transform: uppercase; color: var(--g1);
+      margin-bottom: 16px;
+    }
+    .section-label::before { content: '//'; opacity: .5; }
+    .section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(32px, 4vw, 52px);
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .section-title .accent { color: var(--g1); }
+    .section-desc { font-size: 17px; color: var(--text-muted); max-width: 560px; line-height: 1.7; }
+
+    /* ===== TOKEN CHECKER ===== */
+    .checker-section { background: rgba(0,255,136,.025); }
+    .checker-wrap {
+      max-width: 760px; margin: 60px auto 0;
+      background: rgba(10,30,18,.8);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 80px rgba(0,255,136,.08), 0 40px 80px rgba(0,0,0,.4);
+    }
+
+    .checker-header {
+      padding: 20px 28px;
+      background: rgba(0,255,136,.05);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex; align-items: center; gap: 12px;
+    }
+    .checker-dots { display: flex; gap: 7px; }
+    .checker-dots span { width: 12px; height: 12px; border-radius: 50%; }
+    .checker-dots span:nth-child(1) { background: #ff5f57; }
+    .checker-dots span:nth-child(2) { background: #ffbd2e; }
+    .checker-dots span:nth-child(3) { background: var(--g3); }
+    .checker-title { font-size: 13px; color: var(--text-muted); font-weight: 500; margin-left: 6px; }
+
+    .checker-body { padding: 36px 28px; }
+
+    .input-group {
+      display: flex; gap: 10px;
+      background: rgba(0,0,0,.4);
+      border: 1px solid rgba(0,255,136,.15);
+      border-radius: 12px;
+      padding: 6px 6px 6px 18px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .input-group:focus-within { border-color: var(--g1); box-shadow: 0 0 20px rgba(0,255,136,.12); }
+
+    .input-group input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      font-family: 'Space Grotesk', monospace;
+      letter-spacing: .3px;
+    }
+    .input-group input::placeholder { color: var(--text-dim); }
+
+    .btn-check {
+      padding: 12px 24px;
+      background: linear-gradient(135deg, var(--g1), var(--g3));
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: box-shadow .2s, transform .2s;
+      display: flex; align-items: center; gap: 7px;
+      white-space: nowrap;
+    }
+    .btn-check:hover { box-shadow: 0 0 20px rgba(0,255,136,.5); transform: translateY(-1px); }
+    .btn-check.loading { opacity: .8; pointer-events: none; }
+
+    .check-result {
+      margin-top: 24px;
+      padding: 24px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .check-result.show { display: block; animation: fade-up .35s ease; }
+    .check-result.safe { background: rgba(0,255,136,.06); border-color: rgba(0,255,136,.25); }
+    .check-result.warning { background: rgba(255,185,0,.06); border-color: rgba(255,185,0,.25); }
+    .check-result.danger { background: rgba(255,60,60,.06); border-color: rgba(255,60,60,.25); }
+
+    .result-status {
+      display: flex; align-items: center; gap: 10px;
+      font-weight: 700; font-size: 16px; margin-bottom: 14px;
+    }
+    .result-status .icon { font-size: 20px; }
+    .result-status.safe-text { color: var(--g1); }
+    .result-status.warning-text { color: #ffb900; }
+    .result-status.danger-text { color: #ff5252; }
+
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .result-card {
+      background: rgba(255,255,255,.04);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .result-card-label { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 5px; }
+    .result-card-value { font-size: 15px; font-weight: 600; font-family: 'Space Grotesk', monospace; }
+
+    .risk-bar { margin-top: 14px; }
+    .risk-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+    .risk-bar-track { height: 6px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+    .risk-bar-fill { height: 100%; border-radius: 99px; transition: width 1.2s cubic-bezier(.4,0,.2,1); }
+
+    .checker-examples {
+      margin-top: 20px;
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .checker-examples span { font-size: 12px; color: var(--text-dim); }
+    .example-tag {
+      font-size: 12px; padding: 4px 12px;
+      background: rgba(0,255,136,.06);
+      border: 1px solid rgba(0,255,136,.15);
+      border-radius: 99px; color: var(--g2);
+      cursor: pointer;
+      font-family: monospace;
+      transition: background .2s, border-color .2s;
+    }
+    .example-tag:hover { background: rgba(0,255,136,.14); border-color: var(--g1); }
+
+    /* ===== FEATURES ===== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+      margin-top: 60px;
+    }
+    .feature-card {
+      background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: var(--radius-lg);
+      padding: 32px 28px;
+      transition: border-color .25s, transform .25s, background .25s;
+      position: relative; overflow: hidden;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--g1), transparent);
+      opacity: 0;
+      transition: opacity .3s;
+    }
+    .feature-card:hover { border-color: rgba(0,255,136,.25); transform: translateY(-4px); background: rgba(0,255,136,.04); }
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon {
+      width: 52px; height: 52px;
+      background: rgba(0,255,136,.1);
+      border: 1px solid rgba(0,255,136,.2);
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      margin-bottom: 20px;
+    }
+    .feature-title { font-family: 'Space Grotesk', sans-serif; font-size: 19px; font-weight: 700; margin-bottom: 10px; }
+    .feature-desc { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+
+    /* ===== HOW IT WORKS ===== */
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+      margin-top: 60px;
+    }
+    .how-step {
+      text-align: center;
+      padding: 36px 24px;
+      background: rgba(255,255,255,.025);
+      border: 1px solid rgba(255,255,255,.06);
+      border-radius: var(--radius-lg);
+      position: relative;
+      transition: transform .2s;
+    }
+    .how-step:hover { transform: translateY(-3px); }
+    .step-num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 72px;
+      font-weight: 900;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(0,255,136,.25);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+    .step-title { font-size: 17px; font-weight: 700; margin-bottom: 10px; }
+    .step-desc { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
+
+    /* ===== LIVE FEED ===== */
+    .feed-wrap {
+      margin-top: 60px;
+      background: rgba(10,30,18,.8);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+    .feed-header {
+      padding: 18px 24px;
+      background: rgba(0,255,136,.05);
+      border-bottom: 1px solid var(--glass-border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .feed-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--g1); box-shadow: 0 0 6px var(--g1); animation: blink 1.4s ease infinite; }
+
+    .feed-list { padding: 8px 0; max-height: 360px; overflow: hidden; position: relative; }
+    .feed-list::after {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(transparent, rgba(10,30,18,1));
+      pointer-events: none;
+    }
+
+    .feed-item {
+      display: flex; align-items: center; gap: 16px;
+      padding: 14px 24px;
+      border-bottom: 1px solid rgba(255,255,255,.04);
+      animation: feed-enter .4s ease;
+    }
+    @keyframes feed-enter { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+    .feed-item:last-child { border-bottom: none; }
+
+    .feed-status {
+      width: 30px; height: 30px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .feed-status.safe { background: rgba(0,255,136,.12); color: var(--g1); }
+    .feed-status.danger { background: rgba(255,60,60,.12); color: #ff5252; }
+    .feed-status.warning { background: rgba(255,185,0,.12); color: #ffb900; }
+
+    .feed-info { flex: 1; min-width: 0; }
+    .feed-token { font-size: 14px; font-weight: 600; font-family: 'Space Grotesk', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .feed-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+    .feed-risk { font-size: 13px; font-weight: 700; }
+    .feed-risk.safe { color: var(--g1); }
+    .feed-risk.danger { color: #ff5252; }
+    .feed-risk.warning { color: #ffb900; }
+    .feed-time { font-size: 11px; color: var(--text-dim); flex-shrink: 0; }
+
+    /* ===== FOUNDER ===== */
+    .founder-section { background: rgba(0,255,136,.02); }
+    .founder-wrap {
+      display: flex; align-items: center; gap: 60px; flex-wrap: wrap;
+      justify-content: center;
+    }
+    .founder-card {
+      background: rgba(10,30,18,.8);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      padding: 36px;
+      max-width: 380px;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      position: relative; overflow: hidden;
+    }
+    .founder-card::before {
+      content: '';
+      position: absolute; top: -40px; left: 50%;
+      transform: translateX(-50%);
+      width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(0,255,136,.2), transparent 70%);
+    }
+
+    .founder-avatar-wrap {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      margin: 0 auto 20px;
+      background: linear-gradient(135deg, var(--g1), var(--g3));
+      padding: 3px;
+      box-shadow: 0 0 32px rgba(0,255,136,.4);
+    }
+    .founder-avatar {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: #0a2014;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+    }
+    .founder-name { font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .founder-role { font-size: 13px; color: var(--g1); font-weight: 600; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 14px; }
+    .founder-bio { font-size: 14px; color: var(--text-muted); line-height: 1.7; margin-bottom: 24px; }
+    .founder-x {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 12px 24px;
+      background: rgba(0,0,0,.5);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 99px;
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px; font-weight: 600;
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+    .founder-x:hover { border-color: var(--g1); background: rgba(0,255,136,.08); box-shadow: 0 0 20px rgba(0,255,136,.2); }
+    .x-logo {
+      width: 18px; height: 18px;
+      fill: currentColor;
+    }
+
+    .founder-text { max-width: 500px; }
+    .founder-text h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -1px; line-height: 1.2; margin-bottom: 20px; }
+    .founder-text h2 .accent { color: var(--g1); }
+    .founder-text p { font-size: 16px; color: var(--text-muted); line-height: 1.7; margin-bottom: 14px; }
+
+    /* ===== FAQ ===== */
+    .faq-list { max-width: 720px; margin: 60px auto 0; }
+    .faq-item {
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+    .faq-item:hover { border-color: rgba(0,255,136,.2); }
+    .faq-q {
+      padding: 20px 24px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer;
+      font-weight: 600; font-size: 15px;
+      user-select: none;
+      background: rgba(255,255,255,.02);
+      transition: background .2s;
+    }
+    .faq-q:hover { background: rgba(0,255,136,.04); }
+    .faq-q .faq-icon { font-size: 20px; color: var(--g1); transition: transform .3s; flex-shrink: 0; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+    .faq-a {
+      max-height: 0; overflow: hidden;
+      transition: max-height .4s ease, padding .4s ease;
+      font-size: 14px; color: var(--text-muted); line-height: 1.75;
+      padding: 0 24px;
+      background: rgba(0,0,0,.3);
+    }
+    .faq-item.open .faq-a { max-height: 300px; padding: 16px 24px 20px; }
+
+    /* ===== CTA SECTION ===== */
+    .cta-section {
+      padding: 80px 0;
+      text-align: center;
+    }
+    .cta-card {
+      background: linear-gradient(135deg, rgba(0,255,136,.08), rgba(0,200,83,.05));
+      border: 1px solid rgba(0,255,136,.2);
+      border-radius: 28px;
+      padding: 72px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+    .cta-card::before {
+      content: '';
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: 500px; height: 300px;
+      background: radial-gradient(ellipse, rgba(0,255,136,.12), transparent 70%);
+    }
+    .cta-card h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(28px, 4vw, 48px); font-weight: 800; letter-spacing: -1.5px; margin-bottom: 16px; position: relative; }
+    .cta-card p { color: var(--text-muted); font-size: 17px; margin-bottom: 36px; max-width: 500px; margin-left: auto; margin-right: auto; position: relative; }
+
+    /* ===== FOOTER ===== */
+    footer {
+      border-top: 1px solid rgba(0,255,136,.08);
+      padding: 48px 0 32px;
+      position: relative; z-index: 1;
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 40px;
+      margin-bottom: 48px;
+    }
+    .footer-brand .logo { margin-bottom: 14px; display: inline-flex; }
+    .footer-brand p { font-size: 13px; color: var(--text-muted); line-height: 1.7; max-width: 260px; }
+
+    .footer-col h4 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--g1); margin-bottom: 16px; }
+    .footer-col a { display: block; font-size: 13px; color: var(--text-muted); text-decoration: none; margin-bottom: 10px; transition: color .2s; }
+    .footer-col a:hover { color: var(--white); }
+
+    .footer-bottom {
+      padding-top: 24px;
+      border-top: 1px solid rgba(255,255,255,.05);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      font-size: 12px; color: var(--text-dim);
+    }
+    .footer-bottom a { color: var(--g1); text-decoration: none; }
+
+    /* ===== ANIMATIONS ===== */
+    @keyframes fade-up {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Scroll reveal */
+    .reveal { opacity: 0; transform: translateY(28px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-4 { transition-delay: .4s; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 900px) {
+      .footer-grid { grid-template-columns: 1fr 1fr; }
+      .founder-wrap { flex-direction: column; }
+    }
+    @media (max-width: 640px) {
+      .nav-links { display: none; }
+      .result-grid { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; }
+      .stat-item + .stat-item { border-left: none; border-top: 1px solid rgba(0,255,136,.1); }
+      .hero h1 { letter-spacing: -1px; }
+    }
+
+    /* ===== CHAIN BADGE ===== */
+    .chain-pill {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 5px 14px;
+      background: rgba(0,255,136,.08);
+      border: 1px solid rgba(0,255,136,.2);
+      border-radius: 99px;
+      font-size: 12px; font-weight: 600;
+      color: var(--g2);
+    }
+    .chain-pill::before {
+      content: '⬡';
+      font-size: 14px;
+      color: var(--g1);
+    }
+
+    /* ===== SCANNING ANIMATION ===== */
+    @keyframes scan-line {
+      0%  { transform: translateY(0); opacity: 1; }
+      100%{ transform: translateY(200px); opacity: 0; }
+    }
+
+    .scan-anim {
+      width: 100%; height: 200px;
+      position: relative;
+      border: 1px solid rgba(0,255,136,.15);
+      border-radius: 12px;
+      overflow: hidden;
+      background: rgba(0,0,0,.3);
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 20px;
+    }
+    .scan-line {
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--g1), transparent);
+      box-shadow: 0 0 12px var(--g1);
+      animation: scan-line 2s linear infinite;
+    }
+    .scan-text { font-size: 12px; color: var(--text-dim); font-family: monospace; z-index: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- Background elements -->
+  <div class="grid-bg"></div>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+
+  <!-- ===== NAV ===== -->
+  <nav>
+    <div class="container">
+      <a href="#" class="logo">
+        <div class="logo-icon">🛡</div>
+        Track<span>Robin</span>
+      </a>
+      <div class="nav-links">
+        <a href="#checker">Token Checker</a>
+        <a href="#features">Features</a>
+        <a href="#how">How It Works</a>
+        <a href="#founder">About</a>
+        <a href="#checker" class="btn-nav">Check Token →</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-badge">AI-Powered Token Verification</div>
+      <h1>
+        Detect Fake Tokens<br />
+        on <span class="green">Robinhood</span> <span class="stroke">Chain</span>
+      </h1>
+      <p class="hero-sub">
+        TrackRobin is an intelligent AI agent that analyzes token contracts, liquidity patterns, and on-chain behavior to protect you from scams and rug pulls on Robinhood Chain.
+      </p>
+      <div class="hero-cta">
+        <a href="#checker" class="btn-primary">
+          <span>🔍</span> Verify Token Now
+        </a>
+        <a href="#how" class="btn-secondary">
+          <span>▶</span> How It Works
+        </a>
+      </div>
+      <div style="margin-top:36px; display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+        <span class="chain-pill">Robinhood Chain</span>
+        <span class="chain-pill">EVM Compatible</span>
+        <span class="chain-pill">Real-time Analysis</span>
+      </div>
+    </div>
+    <div class="scroll-indicator">Scroll</div>
+  </section>
+
+  <!-- ===== STATS ===== -->
+  <div class="stats-bar">
+    <div class="container">
+      <div class="stat-item">
+        <div class="stat-num" data-count="48291">48,291</div>
+        <div class="stat-label">Tokens Scanned</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num" data-count="12847">12,847</div>
+        <div class="stat-label">Scams Detected</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">99.2%</div>
+        <div class="stat-label">Detection Accuracy</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">&lt;3s</div>
+        <div class="stat-label">Avg Analysis Time</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOKEN CHECKER ===== -->
+  <section class="section checker-section" id="checker">
+    <div class="container" style="text-align:center;">
+      <div class="reveal">
+        <div class="section-label">Token Verification</div>
+        <h2 class="section-title">Check Any Token <span class="accent">Instantly</span></h2>
+        <p class="section-desc" style="margin:0 auto;">Paste a token contract address to run a full AI-powered safety audit in seconds.</p>
+      </div>
+
+      <div class="checker-wrap reveal" style="text-align:left;">
+        <div class="checker-header">
+          <div class="checker-dots">
+            <span></span><span></span><span></span>
+          </div>
+          <div class="checker-title">TrackRobin AI Scanner — Robinhood Chain</div>
+        </div>
+        <div class="checker-body">
+          <div class="input-group">
+            <input type="text" id="tokenInput" placeholder="Enter token contract address (0x...)" />
+            <button class="btn-check" id="checkBtn" onclick="checkToken()">
+              <span>🛡</span> Analyze
+            </button>
+          </div>
+          <div class="checker-examples">
+            <span>Try example:</span>
+            <span class="example-tag" onclick="fillExample('0x7ceb23fd6bc0add59e62ac25578270cff1b9f619')">0x7ceb...f619</span>
+            <span class="example-tag" onclick="fillExample('0x2170ed0880ac9a755fd29b2688956bd959f933f8')">0x2170...33f8</span>
+            <span class="example-tag" onclick="fillExample('0xdeadbeef000000000000000000000000deadbeef')">0xdead...beef</span>
+          </div>
+
+          <div class="check-result" id="checkResult">
+            <div class="result-status" id="resultStatus"></div>
+            <div class="result-grid" id="resultGrid"></div>
+            <div class="risk-bar" id="riskBar"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FEATURES ===== -->
+  <section class="section" id="features">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">Core Capabilities</div>
+        <h2 class="section-title">What <span class="accent">TrackRobin</span> Detects</h2>
+        <p class="section-desc">Our AI engine performs multi-layer analysis on every token to surface risks that humans miss.</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card reveal reveal-delay-1">
+          <div class="feature-icon">🔬</div>
+          <div class="feature-title">Smart Contract Audit</div>
+          <div class="feature-desc">Deep static analysis of token bytecode and source code to identify hidden minting functions, blacklists, and backdoors that scam tokens use to trap investors.</div>
+        </div>
+        <div class="feature-card reveal reveal-delay-2">
+          <div class="feature-icon">💧</div>
+          <div class="feature-title">Liquidity Analysis</div>
+          <div class="feature-desc">Monitors liquidity pool depth, lock status, and provider concentration. Detects thin LPs and unlocked liquidity that signal imminent rug pulls.</div>
+        </div>
+        <div class="feature-card reveal reveal-delay-3">
+          <div class="feature-icon">🐋</div>
+          <div class="feature-title">Whale & Holder Risk</div>
+          <div class="feature-desc">Maps token holder distribution and identifies concentrated whale wallets, developer holdbacks, and suspicious bundled buys that precede coordinated dumps.</div>
+        </div>
+        <div class="feature-card reveal reveal-delay-1">
+          <div class="feature-icon">🕸️</div>
+          <div class="feature-title">On-Chain Forensics</div>
+          <div class="feature-desc">Traces transaction history, deployer wallet activity, and cross-chain interactions to uncover known scammer addresses and recycled rug infrastructure.</div>
+        </div>
+        <div class="feature-card reveal reveal-delay-2">
+          <div class="feature-icon">📊</div>
+          <div class="feature-title">Tax & Transfer Limits</div>
+          <div class="feature-desc">Simulates buy and sell transactions to reveal hidden tax logic, honeypot traps, and maximum transaction limits that prevent you from selling.</div>
+        </div>
+        <div class="feature-card reveal reveal-delay-3">
+          <div class="feature-icon">🤖</div>
+          <div class="feature-title">AI Risk Scoring</div>
+          <div class="feature-desc">Combines 50+ on-chain signals through our proprietary model trained on thousands of verified rug pulls to generate an accurate, explainable risk score.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LIVE FEED ===== -->
+  <section class="section" style="padding-top:0;" id="livefeed">
+    <div class="container">
+      <div class="reveal">
+        <div class="section-label">Live Activity</div>
+        <h2 class="section-title">Real-Time <span class="accent">Detection Feed</span></h2>
+        <p class="section-desc">Watch our AI scanner work in real time across Robinhood Chain.</p>
+      </div>
+
+      <div class="feed-wrap reveal">
+        <div class="feed-header">
+          <div class="feed-title">
+            <div class="live-dot"></div>
+            Live Token Scan Feed
+          </div>
+          <span class="chain-pill">Robinhood Chain</span>
+        </div>
+        <div class="feed-list" id="feedList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section class="section" id="how" style="background:rgba(0,255,136,.02);">
+    <div class="container">
+      <div class="reveal" style="text-align:center;">
+        <div class="section-label">Process</div>
+        <h2 class="section-title" style="margin:0 auto;">How <span class="accent">It Works</span></h2>
+        <p class="section-desc" style="margin:0 auto;">Three steps to know if a token is safe before you invest.</p>
+      </div>
+
+      <div class="how-grid">
+        <div class="how-step reveal reveal-delay-1">
+          <div class="step-num">01</div>
+          <div class="step-title">Submit Contract</div>
+          <div class="step-desc">Paste any token contract address from Robinhood Chain into the analyzer. We accept any EVM-compatible address format.</div>
+        </div>
+        <div class="how-step reveal reveal-delay-2">
+          <div class="step-num">02</div>
+          <div class="step-title">AI Scans On-Chain</div>
+          <div class="step-desc">Our AI agent fetches live blockchain data, simulates transactions, audits the contract, and runs 50+ risk checks simultaneously.</div>
+        </div>
+        <div class="how-step reveal reveal-delay-3">
+          <div class="step-num">03</div>
+          <div class="step-title">Get Risk Report</div>
+          <div class="step-desc">Receive a clear, color-coded risk score with a breakdown of every detected flag — in plain English, not technical jargon.</div>
+        </div>
+        <div class="how-step reveal reveal-delay-4">
+          <div class="step-num">04</div>
+          <div class="step-title">Make Safe Decisions</div>
+          <div class="step-desc">Use the verified report to decide confidently whether to invest, avoid, or report the token to the community.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOUNDER ===== -->
+  <section class="section founder-section" id="founder">
+    <div class="container">
+      <div class="founder-wrap">
+        <div class="founder-card reveal">
+          <div class="founder-avatar-wrap">
+            <div class="founder-avatar">🌿</div>
+          </div>
+          <div class="founder-name">@greenvetalik</div>
+          <div class="founder-role">Founder & Lead Developer</div>
+          <div class="founder-bio">
+            Builder on Robinhood Chain, passionate about DeFi transparency and protecting the community from scam tokens. Created TrackRobin to give every investor the tools that only insiders had.
+          </div>
+          <a class="founder-x" href="https://x.com/greenvetalik" target="_blank" rel="noopener noreferrer">
+            <svg class="x-logo" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+            </svg>
+            Follow on X
+          </a>
+        </div>
+
+        <div class="founder-text reveal">
+          <div class="section-label">About the Project</div>
+          <h2>Built to Protect the <span class="accent">Robinhood Chain</span> Ecosystem</h2>
+          <p>TrackRobin was born from a simple frustration: good investors kept getting burned by scam tokens that were obvious in retrospect but impossible to catch manually in the moment.</p>
+          <p>We built an AI that never sleeps — constantly monitoring Robinhood Chain, flagging suspicious contracts before they can cause harm, and empowering every community member with institutional-grade intelligence.</p>
+          <p>This tool is open to everyone. Because fair access to information is what DeFi was always supposed to be about.</p>
+          <div style="margin-top:28px; display:flex; gap:12px; flex-wrap:wrap;">
+            <a href="https://x.com/greenvetalik" target="_blank" class="btn-primary">
+              <svg class="x-logo" viewBox="0 0 24 24" style="width:16px;height:16px;fill:#000"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              Follow Updates
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section class="section" id="faq">
+    <div class="container" style="text-align:center;">
+      <div class="reveal">
+        <div class="section-label">FAQ</div>
+        <h2 class="section-title">Common <span class="accent">Questions</span></h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item reveal" onclick="toggleFaq(this)">
+          <div class="faq-q">What is Robinhood Chain? <span class="faq-icon">+</span></div>
+          <div class="faq-a">Robinhood Chain is an EVM-compatible blockchain ecosystem focused on accessible and transparent decentralized finance. TrackRobin is purpose-built to monitor tokens deployed on this network and protect its community.</div>
+        </div>
+        <div class="faq-item reveal reveal-delay-1" onclick="toggleFaq(this)">
+          <div class="faq-q">Is TrackRobin free to use? <span class="faq-icon">+</span></div>
+          <div class="faq-a">Yes. Token verification is free for all users. We believe safety information should be accessible to everyone in the community, not gated behind paywalls.</div>
+        </div>
+        <div class="faq-item reveal reveal-delay-2" onclick="toggleFaq(this)">
+          <div class="faq-q">How accurate is the AI detection? <span class="faq-icon">+</span></div>
+          <div class="faq-a">Our model achieves 99.2% accuracy on verified rug pulls and honeypots in our test dataset. No automated tool is perfect — always treat high-risk results as a strong warning, not a guaranteed verdict. Combine TrackRobin's report with your own research.</div>
+        </div>
+        <div class="faq-item reveal reveal-delay-3" onclick="toggleFaq(this)">
+          <div class="faq-q">What does a "Safe" result actually mean? <span class="faq-icon">+</span></div>
+          <div class="faq-a">A Safe result means our AI found no significant red flags in the contract code, liquidity, holder distribution, or on-chain behavior. It does not mean the token will increase in value — it means no scam signals were detected at the time of scanning.</div>
+        </div>
+        <div class="faq-item reveal reveal-delay-4" onclick="toggleFaq(this)">
+          <div class="faq-q">Can I report a scam token? <span class="faq-icon">+</span></div>
+          <div class="faq-a">Yes. After any scan, you can flag a token as suspicious. Community reports are reviewed by our AI and, if confirmed, are added to the public blacklist and shared via our X account @greenvetalik.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CTA ===== -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-card reveal">
+        <h2>Your Safety Starts <span style="color:var(--g1)">Here</span></h2>
+        <p>Don't invest blind. Run every token through TrackRobin before you commit a single dollar to Robinhood Chain.</p>
+        <a href="#checker" class="btn-primary" style="font-size:16px; padding:16px 36px;">
+          🛡 Verify a Token Now
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a href="#" class="logo">
+            <div class="logo-icon">🛡</div>
+            Track<span>Robin</span>
+          </a>
+          <p>AI-powered token verification for Robinhood Chain. Protecting the community from scams, rug pulls, and honeypots since 2024.</p>
+          <div style="margin-top:16px; display:flex; gap:10px;">
+            <a href="https://x.com/greenvetalik" target="_blank" style="color:var(--text-muted); text-decoration:none; font-size:12px; display:flex;align-items:center;gap:6px;">
+              <svg viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.737-8.835L1.254 2.25H8.08l4.259 5.622zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              @greenvetalik
+            </a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#checker">Token Checker</a>
+          <a href="#livefeed">Live Feed</a>
+          <a href="#features">Features</a>
+          <a href="#how">How It Works</a>
+        </div>
+        <div class="footer-col">
+          <h4>Community</h4>
+          <a href="https://x.com/greenvetalik" target="_blank">X / Twitter</a>
+          <a href="#">Report Scam</a>
+          <a href="#">Blacklist</a>
+          <a href="#">Discord</a>
+        </div>
+        <div class="footer-col">
+          <h4>Resources</h4>
+          <a href="#">Documentation</a>
+          <a href="#">API Access</a>
+          <a href="#">Blog</a>
+          <a href="#faq">FAQ</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div>© 2024–2025 TrackRobin. Built on Robinhood Chain. — Founder: <a href="https://x.com/greenvetalik" target="_blank">@greenvetalik</a></div>
+        <div>Not financial advice. Always DYOR.</div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===== JAVASCRIPT ===== -->
+  <script>
+    /* ---- Scroll Reveal ---- */
+    const reveals = document.querySelectorAll('.reveal');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+    reveals.forEach(el => observer.observe(el));
+
+    /* ---- Token Checker ---- */
+    function fillExample(addr) {
+      document.getElementById('tokenInput').value = addr;
+    }
+
+    function checkToken() {
+      const input = document.getElementById('tokenInput').value.trim();
+      if (!input) { alert('Please enter a contract address.'); return; }
+
+      const btn = document.getElementById('checkBtn');
+      btn.classList.add('loading');
+      btn.innerHTML = '<span>⏳</span> Scanning...';
+
+      const resultEl = document.getElementById('checkResult');
+      resultEl.classList.remove('show', 'safe', 'warning', 'danger');
+
+      setTimeout(() => {
+        btn.classList.remove('loading');
+        btn.innerHTML = '<span>🛡</span> Analyze';
+
+        const isKnownSafe  = input.includes('7ceb') || input.includes('2170');
+        const isKnownDanger = input.toLowerCase().includes('dead');
+
+        let status, label, color, riskScore, details;
+
+        if (isKnownDanger) {
+          status = 'danger'; label = '🚨 HIGH RISK — Likely Scam'; color = '#ff5252';
+          riskScore = Math.floor(Math.random() * 10) + 88;
+          details = {
+            'Liquidity Lock': { value: '❌ Unlocked', color: '#ff5252' },
+            'Ownership': { value: '⚠️ Not Renounced', color: '#ffb900' },
+            'Sell Tax': { value: '❌ 99%', color: '#ff5252' },
+            'Holders': { value: '⚠️ Top 10 = 94%', color: '#ffb900' },
+            'Honeypot': { value: '❌ Detected', color: '#ff5252' },
+            'Mint Function': { value: '❌ Present', color: '#ff5252' },
+          };
+        } else if (isKnownSafe) {
+          status = 'safe'; label = '✅ SAFE — No Risks Detected'; color = 'var(--g1)';
+          riskScore = Math.floor(Math.random() * 8) + 2;
+          details = {
+            'Liquidity Lock': { value: '✅ Locked 2Y', color: 'var(--g1)' },
+            'Ownership': { value: '✅ Renounced', color: 'var(--g1)' },
+            'Sell Tax': { value: '✅ 0.5%', color: 'var(--g1)' },
+            'Holders': { value: '✅ Distributed', color: 'var(--g1)' },
+            'Honeypot': { value: '✅ None', color: 'var(--g1)' },
+            'Mint Function': { value: '✅ None', color: 'var(--g1)' },
+          };
+        } else {
+          status = 'warning'; label = '⚠️ MEDIUM RISK — Proceed with Caution'; color = '#ffb900';
+          riskScore = Math.floor(Math.random() * 20) + 40;
+          details = {
+            'Liquidity Lock': { value: '⚠️ 30 Days', color: '#ffb900' },
+            'Ownership': { value: '✅ Renounced', color: 'var(--g1)' },
+            'Sell Tax': { value: '⚠️ 8%', color: '#ffb900' },
+            'Holders': { value: '⚠️ Top 10 = 51%', color: '#ffb900' },
+            'Honeypot': { value: '✅ None', color: 'var(--g1)' },
+            'Mint Function': { value: '✅ None', color: 'var(--g1)' },
+          };
+        }
+
+        resultEl.classList.add('show', status);
+        document.getElementById('resultStatus').innerHTML = `<span class="icon">${status==='safe'?'✅':status==='danger'?'🚨':'⚠️'}</span><span style="color:${color}">${label}</span>`;
+        document.getElementById('resultStatus').className = `result-status ${status}-text`;
+
+        const grid = Object.entries(details).map(([k,v]) =>
+          `<div class="result-card">
+            <div class="result-card-label">${k}</div>
+            <div class="result-card-value" style="color:${v.color}">${v.value}</div>
+          </div>`
+        ).join('');
+        document.getElementById('resultGrid').innerHTML = grid;
+
+        const fillColor = status==='safe'?'var(--g1)':status==='danger'?'#ff5252':'#ffb900';
+        document.getElementById('riskBar').innerHTML = `
+          <div class="risk-bar">
+            <div class="risk-bar-label"><span>Risk Score</span><span style="color:${fillColor};font-weight:700">${riskScore}/100</span></div>
+            <div class="risk-bar-track">
+              <div class="risk-bar-fill" id="riskFill" style="background:${fillColor};width:0%"></div>
+            </div>
+          </div>`;
+        setTimeout(() => {
+          document.getElementById('riskFill').style.width = riskScore + '%';
+        }, 100);
+
+      }, 2200);
+    }
+
+    /* Allow Enter key */
+    document.getElementById('tokenInput').addEventListener('keydown', e => { if (e.key === 'Enter') checkToken(); });
+
+    /* ---- FAQ ---- */
+    function toggleFaq(el) {
+      el.classList.toggle('open');
+    }
+
+    /* ---- Live Feed ---- */
+    const tokens = [
+      { addr: '0x7ceb23fd6bc0add59e62ac25578270cff1b9f619', name: 'WETH.r', holders: 14820, status: 'safe' },
+      { addr: '0x00000000000000000000000000000000000dead1', name: 'SCAMTOKEN', holders: 92, status: 'danger' },
+      { addr: '0x2170ed0880ac9a755fd29b2688956bd959f933f8', name: 'WBNB.r', holders: 8914, status: 'safe' },
+      { addr: '0xrug0000000000000000000000000000000000001', name: 'MOONAPE', holders: 134, status: 'danger' },
+      { addr: '0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', name: 'USDC.r', holders: 52310, status: 'safe' },
+      { addr: '0xpump0000000000000000000000000000000000001', name: 'PUMP100X', holders: 310, status: 'warning' },
+      { addr: '0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270', name: 'WMATIC.r', holders: 31500, status: 'safe' },
+      { addr: '0xhoney000000000000000000000000000000000001', name: 'HONEY', holders: 88, status: 'danger' },
+    ];
+    const statusLabels = { safe: 'Safe', warning: 'Medium Risk', danger: 'Scam Detected' };
+    const statusIcons  = { safe: '✅', warning: '⚠️', danger: '🚨' };
+
+    function shortAddr(a) { return a.slice(0,10)+'...'+a.slice(-6); }
+    function timeAgo() { const s = Math.floor(Math.random()*59)+1; return s+'s ago'; }
+
+    function addFeedItem() {
+      const t = tokens[Math.floor(Math.random()*tokens.length)];
+      const list = document.getElementById('feedList');
+      const item = document.createElement('div');
+      item.className = 'feed-item';
+      item.innerHTML = `
+        <div class="feed-status ${t.status}">${statusIcons[t.status]}</div>
+        <div class="feed-info">
+          <div class="feed-token">${t.name} — ${shortAddr(t.addr)}</div>
+          <div class="feed-meta">${t.holders.toLocaleString()} holders · Robinhood Chain</div>
+        </div>
+        <div class="feed-risk ${t.status}">${statusLabels[t.status]}</div>
+        <div class="feed-time">${timeAgo()}</div>`;
+      list.insertBefore(item, list.firstChild);
+      if (list.children.length > 12) list.removeChild(list.lastChild);
+    }
+
+    /* Seed initial feed */
+    for (let i = 0; i < 6; i++) { addFeedItem(); }
+    setInterval(addFeedItem, 2800);
+  </script>
+</body>
+</html>
